@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Quiz 1 — Κωδικοί & Ασφάλεια</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#0D1B2A;color:#fff;padding:20px;min-height:100vh}
+h1{text-align:center;font-size:22px;color:#FAC775;margin-bottom:4px}
+.sub{text-align:center;font-size:13px;color:#85B7EB;margin-bottom:18px}
+.progress-bar{background:#1A3A5C;border-radius:20px;height:8px;margin-bottom:18px}
+.progress-fill{background:#378ADD;height:8px;border-radius:20px;transition:width .4s}
+.score-bar{display:flex;justify-content:space-between;font-size:12px;color:#85B7EB;margin-bottom:14px}
+.card{background:#0F2A44;border-radius:10px;padding:18px;margin-bottom:14px;border-left:4px solid #378ADD;max-width:700px;margin:0 auto 14px}
+.q-num{font-size:10px;color:#85B7EB;margin-bottom:6px;font-family:monospace}
+.q-text{font-size:15px;font-weight:600;margin-bottom:14px;line-height:1.5}
+.options{display:grid;gap:8px}
+.opt{background:#1A3A5C;border:1px solid #2A4A6C;border-radius:8px;padding:11px 16px;cursor:pointer;font-size:13px;transition:all .2s;text-align:left;color:#fff;width:100%}
+.opt:hover{background:#2A4A6C;border-color:#378ADD}
+.opt.correct{background:#1A3A2A;border-color:#5DCAA5;color:#5DCAA5}
+.opt.wrong{background:#3A1A1A;border-color:#E24B4A;color:#F09595}
+.opt.show-correct{background:#1A3A2A;border-color:#5DCAA5;color:#5DCAA5}
+.opt:disabled{cursor:default}
+.feedback{margin-top:10px;padding:10px;border-radius:8px;font-size:12px;line-height:1.6;display:none}
+.feedback.correct{background:#0A2A1A;border:1px solid #5DCAA5;color:#5DCAA5}
+.feedback.wrong{background:#2A0A0A;border:1px solid #E24B4A;color:#F09595}
+.next-btn{display:none;margin-top:12px;background:#378ADD;color:#fff;border:none;border-radius:8px;padding:11px 20px;font-size:13px;font-weight:600;cursor:pointer;width:100%}
+.next-btn:hover{background:#185FA5}
+.result{display:none;text-align:center;padding:40px 20px;max-width:700px;margin:0 auto}
+.score-big{font-size:56px;font-weight:700;color:#378ADD}
+.result h2{font-size:22px;color:#FAC775;margin:10px 0}
+.result p{color:#85B7EB;font-size:14px;margin:8px 0}
+.restart{margin-top:20px;background:#FAC775;color:#0D1B2A;border:none;border-radius:8px;padding:13px 28px;font-size:15px;font-weight:700;cursor:pointer}
+.wrap{max-width:700px;margin:0 auto}
+</style></head>
+<body>
+<div class="wrap">
+<h1>🔐 Κωδικοί & Ασφάλεια Λογαριασμών</h1>
+<div class="sub">Διαδραστικό Quiz — 8 ερωτήσεις</div>
+<div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+<div class="score-bar"><span id="qc">Ερώτηση 1 / 8</span><span id="sc">✓ 0 &nbsp; ✗ 0</span></div>
+</div>
+<div id="quiz-area"></div>
+<div class="result" id="result">
+  <div class="score-big" id="fs"></div>
+  <h2>στις 8 ερωτήσεις!</h2>
+  <p id="rm"></p>
+  <button class="restart" onclick="restart()">🔄 Ξανά από την αρχή</button>
+</div>
+<script>
+const Q=[
+  {q:"Ποιο από τα παρακάτω είναι ο πιο ισχυρός κωδικός;",o:["password123","Αθήνα2024","Sk0l!2025Xrh$t","12345678"],a:2,e:"Ένας ισχυρός κωδικός έχει 12+ χαρακτήρες, κεφαλαία, μικρά, αριθμούς ΚΑΙ σύμβολα."},
+  {q:"Τι σημαίνει 2FA (Two-Factor Authentication);",o:["Δύο κωδικοί για τον ίδιο λογαριασμό","Επαλήθευση ταυτότητας με δεύτερο βήμα (π.χ. SMS)","Δύο διαφορετικές συσκευές","Κωδικός με δύο γράμματα"],a:1,e:"Το 2FA προσθέτει ένα δεύτερο βήμα επαλήθευσης. Ακόμα κι αν κλαπεί ο κωδικός, δεν αρκεί."},
+  {q:"Λαμβάνεις email: «Ο λογαριασμός σου μπλοκαρίστηκε — κλίκαρε εδώ». Τι κάνεις;",o:["Κλικάρεις αμέσως για να τον ξεμπλοκάρεις","Δίνεις τα στοιχεία σου στη φόρμα","Διαγράφεις και ελέγχεις απευθείας τον ιστότοπο","Το προωθείς σε φίλους"],a:2,e:"Κλασικό phishing! Ποτέ μην κλικάρεις links σε ύποπτα email. Πήγαινε απευθείας στον ιστότοπο."},
+  {q:"Πόσο συχνά πρέπει να χρησιμοποιείς τον ίδιο κωδικό σε διαφορετικές υπηρεσίες;",o:["Πάντα — είναι πιο εύκολο","Μόνο για μη σημαντικές υπηρεσίες","Ποτέ — ξεχωριστός παντού","Μόνο αν είναι πολύπλοκος"],a:2,e:"Αν διαρρεύσει ένας λογαριασμός, χάνεις τους πάντες. Ξεχωριστός κωδικός σε κάθε υπηρεσία!"},
+  {q:"Πού είναι ασφαλές να αποθηκεύεις τους κωδικούς σου;",o:["Σε χαρτί δίπλα στον υπολογιστή","Σε password manager","Στο email σου","Σε αρχείο Word στην επιφάνεια εργασίας"],a:1,e:"Ένας password manager κρυπτογραφεί και αποθηκεύει με ασφάλεια όλους τους κωδικούς σου."},
+  {q:"Ποιο είναι σημάδι phishing email;",o:["Έρχεται από γνωστό αποστολέα","Περιέχει link με περίεργη διεύθυνση (π.χ. g00gle-help.net)","Δεν έχει συνημμένα","Είναι γραμμένο στα ελληνικά"],a:1,e:"Οι phishers χρησιμοποιούν παραπλήσιες διευθύνσεις. Πάντα έλεγχε το URL πριν κλικάρεις."},
+  {q:"Τι κάνεις αν υποψιαστείς ότι ο κωδικός σου διέρρευσε;",o:["Δεν κάνεις τίποτα","Αλλάζεις κωδικό αμέσως και ενεργοποιείς 2FA","Διαγράφεις τον λογαριασμό","Στέλνεις email στους φίλους"],a:1,e:"Αλλαγή κωδικού ΑΜΕΣΑ σε όλες τις υπηρεσίες και ενεργοποίηση 2FA."},
+  {q:"Τι σημαίνει το «https://» στην αρχή μιας διεύθυνσης;",o:["Η σελίδα είναι γρήγορη","Η σύνδεση είναι κρυπτογραφημένη","Η σελίδα ανήκει σε εταιρεία","Μπορείς να δίνεις κωδικούς ελεύθερα"],a:1,e:"Το https σημαίνει κρυπτογραφημένη σύνδεση. Ποτέ μην εισάγεις κωδικούς σε σελίδες με http://"},
+];
+let cur=0,ok=0,no=0,done=false;
+function render(){
+  const q=Q[cur];
+  document.getElementById('prog').style.width=((cur/Q.length)*100)+'%';
+  document.getElementById('qc').textContent=`Ερώτηση ${cur+1} / ${Q.length}`;
+  document.getElementById('sc').innerHTML=`✓ ${ok} &nbsp; ✗ ${no}`;
+  document.getElementById('quiz-area').innerHTML=`<div class="card"><div class="q-num">// ΕΡΩΤΗΣΗ_0${cur+1}</div><div class="q-text">${q.q}</div><div class="options">${q.o.map((o,i)=>`<button class="opt" onclick="ans(${i})" id="o${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}</div><div class="feedback" id="fb"></div><button class="next-btn" id="nx" onclick="nxt()">${cur===Q.length-1?'Δες αποτελέσματα →':'Επόμενη →'}</button></div>`;
+  done=false;
+}
+function ans(i){
+  if(done)return;done=true;
+  const q=Q[cur],fb=document.getElementById('fb');
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  if(i===q.a){ok++;document.getElementById('o'+i).className='opt correct';fb.className='feedback correct';fb.textContent='✓ Σωστό! '+q.e;}
+  else{no++;document.getElementById('o'+i).className='opt wrong';document.getElementById('o'+q.a).className='opt show-correct';fb.className='feedback wrong';fb.textContent='✗ Λάθος. '+q.e;}
+  fb.style.display='block';document.getElementById('sc').innerHTML=`✓ ${ok} &nbsp; ✗ ${no}`;document.getElementById('nx').style.display='block';
+}
+function nxt(){
+  cur++;
+  if(cur>=Q.length){
+    document.getElementById('quiz-area').innerHTML='';document.getElementById('prog').style.width='100%';
+    document.getElementById('result').style.display='block';document.getElementById('fs').textContent=`${ok}/8`;
+    document.getElementById('rm').textContent=['Συνέχισε την προσπάθεια!','Καλή προσπάθεια! Λίγη ακόμα εξάσκηση!','Πολύ καλά! Σχεδόν ειδικός/ή!','Άριστα! Ειδικός/ή στην ασφάλεια! 🏆'][Math.min(Math.floor(ok/2.1),3)];
+  } else render();
+}
+function restart(){cur=0;ok=0;no=0;done=false;document.getElementById('result').style.display='none';render();}
+render();
+</script></body></html>
